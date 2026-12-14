@@ -10,11 +10,12 @@ import type { ProgramDay, UserProfile } from '../../types';
 import { ExerciseLab } from '../dev/ExerciseLab';
 import { DayCard } from '../today/DayCard';
 import { Chronos } from './Chronos';
+import { clearDraft, loadDraft, type LiveDraft } from '../../utils/draft';
 import { LiveSession } from './LiveSession';
 
 type Sub = 'session' | 'chrono' | 'library';
 interface Option { id: string; label: string; day: ProgramDay; special: boolean }
-interface Started { day: ProgramDay; crowded: boolean; rampFactor: number }
+interface Started { day: ProgramDay; crowded: boolean; rampFactor: number; resume?: LiveDraft }
 
 const SUBS: { key: Sub; label: string }[] = [
   { key: 'session', label: 'Séance' },
@@ -31,6 +32,7 @@ export function WorkoutTab({ profile }: { profile: UserProfile }) {
   const [choice, setChoice] = useState('');
   const [kit, setKit] = useState<CrowdedKit | null>(profile.crowdedMode ? 'dumbbell' : null);
   const [started, setStarted] = useState<Started | null>(null);
+  const [draft, setDraft] = useState<LiveDraft | null>(() => loadDraft());
 
   const options = useMemo<Option[]>(() => {
     if (profile.healthStatus === 'medical_leave') {
@@ -46,7 +48,8 @@ export function WorkoutTab({ profile }: { profile: UserProfile }) {
     return (
       <LiveSession
         profile={profile} day={started.day} crowded={started.crowded} rampFactor={started.rampFactor}
-        onExit={() => setStarted(null)}
+        resume={started.resume}
+        onExit={() => { setStarted(null); setDraft(loadDraft()); }}
       />
     );
   }
