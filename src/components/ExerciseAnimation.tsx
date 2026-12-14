@@ -69,9 +69,9 @@ const ANIMS: Record<AnimKey, Anim> = {
     track: 's', load: 'none', scene: [r(84, 68, 30, 4), l(112, 72, 112, 118)],
   },
   fly: {
-    a: { ...STAND, e: [88, 50], w: [76, 56] },
-    b: { ...STAND, e: [112, 50], w: [124, 54] },
-    track: 'w', load: 'cable', anchor: [172, 10], scene: [l(172, 10, 172, 118)],
+    a: { ...STAND, e: [84, 50], w: [68, 58] },
+    b: { ...STAND, e: [92, 56], w: [99, 64] },
+    track: 'w', load: 'cable', anchor: [30, 8], mirror: true, scene: [l(30, 8, 30, 118)],
   },
   vertical_pull: {
     a: { h: [106, 44], s: [100, 56], p: [100, 90], k: [106, 104], a: [98, 114], t: [104, 115], e: [100, 38], w: [100, 20] },
@@ -350,6 +350,7 @@ export interface ExerciseAnimationProps {
   exerciseId: string;
   className?: string;
   showControls?: boolean;
+  mirror?: boolean;
 }
 
 export function ExerciseAnimation({ exerciseId, className = '', showControls = true }: ExerciseAnimationProps) {
