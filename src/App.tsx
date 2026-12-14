@@ -1,4 +1,3 @@
-import { ExerciseLab } from './features/dev/ExerciseLab';
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRegisterSW } from 'virtual:pwa-register/react';
@@ -9,6 +8,7 @@ import {
 import { db, upsertDailyMetric } from './db/db';
 import { downloadBackup, restoreBackup } from './utils/backup';
 import { todayISO } from './utils/date';
+import { ExerciseLab } from './features/dev/ExerciseLab';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 
 type TabKey = 'today' | 'workout' | 'coach' | 'stats';
