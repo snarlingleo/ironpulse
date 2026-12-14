@@ -7,16 +7,23 @@ import {
 import {
   CROWDED_IDS, generateCrossEducationSession, generateProgram, generateRecoverySession, regenerateDay,
 } from '../src/utils/programGenerator';
+import { pushPullBalance, weeklyVolume, zoneOf } from '../src/utils/statsMath';
+import { decodeProgram, encodeProgram } from '../src/utils/share';
 import type { UserProfile, ZoneMark } from '../src/types';
 
 let failures = 0;
-function test(name: string, fn: () => void): void {
-  try {
-    fn();
-    console.log(`  ✔ ${name}`);
-  } catch (e) {
+const pending: Promise<void>[] = [];
+function test(name: string, fn: () => void | Promise<void>): void {
+  const report = (e: unknown): void => {
     failures += 1;
     console.log(`  ✘ ${name}\n      ${e instanceof Error ? e.message : String(e)}`);
+  };
+  try {
+    const r = fn();
+    if (r instanceof Promise) pending.push(r.then(() => console.log(`  ✔ ${name}`), report));
+    else console.log(`  ✔ ${name}`);
+  } catch (e) {
+    report(e);
   }
 }
 function check(cond: boolean, msg: string): void {
@@ -238,6 +245,30 @@ test('liste de courses : articles uniques et totaux hebdomadaires', () => {
   check(list.every((i) => i.quantity.length > 0 && !i.checked), 'quantité vide');
   check(weeklyTotals(plan, 4).proteinG === plan.on.proteinG * 4 + plan.off.proteinG * 3, 'total protéines incorrect');
 });
+console.log('Stats');
+const mk = (exerciseId: string, n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: i, sessionId: 1, exerciseId, date: '2026-12-14', setIndex: i, reps: 8, loadKg: 60, isWarmup: false,
+  }));
+test('volume : séries principales + demi-séries secondaires', () => {
+  const v = weeklyVolume(mk('bench_press', 4));
+  check(v.chest === 4 && v.triceps === 2 && v.shoulders === 2, `chest=${v.chest} triceps=${v.triceps}`);
+});
+test('zones MEV/MAV/MRV', () => {
+  check(zoneOf(2, 'chest') === 'low' && zoneOf(9, 'chest') === 'effective', 'bas');
+  check(zoneOf(14, 'chest') === 'optimal' && zoneOf(23, 'chest') === 'high', 'haut');
+});
+test('équilibre poussée/tirage', () => {
+  const b = pushPullBalance([...mk('bench_press', 6), ...mk('pullup', 2)]);
+  check(b.push === 6 && b.pull === 2 && b.verdict.includes('poussée'), b.verdict);
+});
+test('partage : aller-retour du programme compressé', async () => {
+  const days = generateProgram(profile({ daysPerWeek: 3 })).days;
+  const code = await encodeProgram({ name: 'Test', split: 'full_body', days });
+  const back = await decodeProgram(`https://x.test/#p=${code}`);
+  check(back.name === 'Test' && back.days.length === 3, 'programme altéré');
+});
 
+await Promise.all(pending);
 console.log(failures === 0 ? '\nTous les tests passent.' : `\n${failures} test(s) en échec.`);
 process.exit(failures === 0 ? 0 : 1);
