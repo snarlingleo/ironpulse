@@ -452,9 +452,12 @@ export function ExerciseAnimation({ exerciseId, className = '', showControls = t
           ),
         )}
         <line x1={10} y1={118} x2={190} y2={118} stroke="#343b47" strokeWidth={2} />
-        <Figure from={spec.a} to={spec.a} play={false} tl={tl} ghost />
+        <Figure from={spec.a} to={spec.a} play={false} tl={tl} ghost mirror={spec.mirror === true} />
         <Trajectory spec={spec} markerId={markerId} />
-        <Figure from={spec.a} to={spec.b} play={play} tl={tl} />
+        <Figure
+          from={spec.a} to={spec.b} play={play} tl={tl}
+          mirror={spec.mirror === true} muscle={exercise.muscleGroup}
+        />
         <Load spec={spec} play={play} tl={tl} />
       </svg>
       <figcaption className="mt-2 flex items-center justify-between gap-3 text-xs text-white/60">
