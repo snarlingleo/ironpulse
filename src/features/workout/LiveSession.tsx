@@ -10,6 +10,7 @@ import { todayISO } from '../../utils/date';
 import { fmt, speak, vibrate } from '../../utils/feedback';
 import { recordTraining } from '../../utils/streak';
 import { useWakeLock } from '../../hooks/useWakeLock';
+import { clearDraft, saveDraft, type LiveDraft } from '../../utils/draft';
 import {
   est1RM, suggestOverload, warmupSets, type Suggestion,
 } from '../../utils/workoutMath';
@@ -314,28 +315,33 @@ export interface LiveSessionProps {
   day: ProgramDay;
   crowded: boolean;
   rampFactor: number;
+  resume?: LiveDraft | null;
   onExit: () => void;
 }
 
-export function LiveSession({ profile, day, crowded, rampFactor, onExit }: LiveSessionProps) {
+export function LiveSession({ profile, day, crowded, rampFactor, resume, onExit }: LiveSessionProps) {
   const plan = day.exercises;
-  const [ids, setIds] = useState<string[]>(() => plan.map((p) => p.exerciseId));
-  const [sets, setSets] = useState<SetState[][]>(() => plan.map(initialSets));
-  const [disabled, setDisabled] = useState<number[]>([]);
+  const [ids, setIds] = useState<string[]>(() => resume?.ids ?? plan.map((p) => p.exerciseId));
+  const [sets, setSets] = useState<SetState[][]>(() => resume?.sets ?? plan.map(initialSets));
+  const [disabled, setDisabled] = useState<number[]>(() => resume?.disabled ?? []);
   const [rest, setRest] = useState<RestState | null>(null);
   const [painFor, setPainFor] = useState<number | null>(null);
-  const [pains, setPains] = useState<PainEntry[]>([]);
+  const [pains, setPains] = useState<PainEntry[]>(() => resume?.pains ?? []);
   const [alertMsg, setAlertMsg] = useState('');
   const [voice, setVoice] = useState(profile.voiceEnabled);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [saving, setSaving] = useState(false);
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef(resume?.startedAt ?? Date.now());
   const wake = useWakeLock(summary === null);
   const steps = useMemo(() => buildSteps(plan), [plan]);
 
   const current = steps.findIndex((st) => !disabled.includes(st.i) && !sets[st.i][st.s].done);
   const cur = current >= 0 ? steps[current] : null;
   const clearRest = useCallback(() => setRest(null), []);
+    useEffect(() => {
+    if (summary) return;
+    saveDraft({ day, crowded, rampFactor, startedAt: startedAt.current, ids, sets, disabled, pains });
+  }, [day, crowded, rampFactor, ids, sets, disabled, pains, summary]);
 
   const describe = (i: number, s: number, from: SetState[][]): string => {
     const st = from[i][s];
@@ -473,13 +479,16 @@ export function LiveSession({ profile, day, crowded, rampFactor, onExit }: LiveS
     });
 
     await recordTraining(date, profile.daysPerWeek);
+    clearDraft();
     setSummary({ tonnage, durationSec, sets: done.length, prs });
     setSaving(false);
   };
 
   const quit = (): void => {
-    if (window.confirm('Quitter sans enregistrer cette séance ?')) onExit();
-  };
+    if (window.confirm('Quitter sans enregistrer cette séance ?')) {
+      clearDraft();
+      onExit();
+    }
 
   if (summary) {
     return (
