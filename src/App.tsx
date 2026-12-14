@@ -11,6 +11,7 @@ import { todayISO } from './utils/date';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { WorkoutTab } from './features/workout/WorkoutTab';
 import { Onboarding } from './features/onboarding/Onboarding';
+import { CoachTab } from './features/coach/CoachTab';
 import { TodayTab } from './features/today/TodayTab';
 
 type TabKey = 'today' | 'workout' | 'coach' | 'stats';
@@ -69,7 +70,8 @@ export default function App() {
         <div className={tab === 'workout' ? '' : 'hidden'}>
   <WorkoutTab profile={profile} />
 </div>
-        {(tab === 'coach' || tab === 'stats') && <Diagnostic tab={tab} />}
+        {tab === 'coach' && <CoachTab profile={profile} />}
+        {tab === 'stats' && <Diagnostic tab={tab} />}
       </main>
 
       <nav className="grid grid-cols-4 border-t border-ink-700 bg-ink-900" style={{ paddingBottom: 'var(--safe-bottom)' }}>
