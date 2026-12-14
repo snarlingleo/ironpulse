@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: theme('fontFamily.sans');
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-tap select-none items-center justify-center gap-2 rounded-2xl px-5 text-base font-semibold transition active:scale-[0.97] disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-pulse text-ink-950;
+  }
+  .btn-ghost {
+    @apply btn border border-ink-600 bg-ink-800 text-white;
+  }
+  .btn-danger {
+    @apply btn bg-injury text-white;
+  }
+  .card {
+    @apply rounded-2xl border border-ink-700 bg-ink-900 p-4;
+  }
+  .chip {
+    @apply inline-flex items-center rounded-full bg-ink-700 px-3 py-1 text-xs font-medium text-white/80;
+  }
+  .field {
+    @apply min-h-tap w-full rounded-2xl border border-ink-600 bg-ink-800 px-4 text-lg text-white outline-none focus:border-pulse;
+  }
+}
