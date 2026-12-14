@@ -72,7 +72,7 @@ export default function App() {
   <WorkoutTab profile={profile} />
 </div>
         {tab === 'coach' && <CoachTab profile={profile} />}
-        {tab === 'stats' && <StatsTab />}
+        {tab === 'stats' && <StatsTab initial={location.hash.startsWith('#p=') ? 'share' : 'week'} />}
       </main>
 
       <nav className="grid grid-cols-4 border-t border-ink-700 bg-ink-900" style={{ paddingBottom: 'var(--safe-bottom)' }}>
@@ -93,90 +93,3 @@ export default function App() {
   );
 }
 
-function Diagnostic({ tab }: { tab: TabKey }) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [msg, setMsg] = useState<string>('');
-  const counts = useLiveQuery(async () => ({
-    metrics: await db.dailyMetrics.count(),
-    sessions: await db.sessions.count(),
-    programs: await db.programs.count(),
-  }), []);
-  const today = useLiveQuery(() => db.dailyMetrics.get(todayISO()), []);
-  const swActive = 'serviceWorker' in navigator;
-
-  const run = async (fn: () => Promise<string>) => {
-    try {
-      setMsg(await fn());
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Erreur inconnue');
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="card">
-        <p className="text-sm text-white/60">Onglet actif</p>
-        <p className="text-lg font-bold">
-          {TABS.find((t) => t.key === tab)?.label}{' '}
-          <span className="text-sm font-normal text-white/50">(contenu livré au Lot 6)</span>
-        </p>
-      </div>
-
-      <div className="card space-y-2">
-        <h2 className="flex items-center gap-2 font-bold"><CheckCircle2 className="text-pulse" size={18} />Validation du socle</h2>
-        <Row label="Service Worker supporté" ok={swActive} />
-        <Row label="IndexedDB (Dexie) opérationnelle" ok={counts !== undefined} />
-        <p className="text-sm text-white/60">
-          Séances : {counts?.sessions ?? '…'} · Programmes : {counts?.programs ?? '…'} · Check-ins : {counts?.metrics ?? '…'}
-        </p>
-        <p className="text-sm text-white/60">Eau aujourd’hui : {today?.waterMl ?? 0} ml</p>
-        <button
-          className="btn-primary w-full"
-          onClick={() =>
-            void run(async () => {
-              await upsertDailyMetric(todayISO(), { waterMl: (today?.waterMl ?? 0) + 500 });
-              return '+500 ml écrits dans IndexedDB.';
-            })
-          }
-        >
-          Test d’écriture : +500 ml d’eau
-        </button>
-      </div>
-
-      <div className="card space-y-3">
-        <h2 className="flex items-center gap-2 font-bold"><Database size={18} className="text-pulse" />Sauvegarde</h2>
-        <button className="btn-ghost w-full" onClick={() => void run(async () => `Exporté : ${await downloadBackup()}`)}>
-          <Download size={20} /> Exporter en JSON
-        </button>
-        <button className="btn-ghost w-full" onClick={() => fileRef.current?.click()}>
-          <Upload size={20} /> Importer un JSON
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.item(0);
-            e.target.value = '';
-            if (!file) return;
-            void run(async () => {
-              const r = await restoreBackup(file);
-              return `Import réussi : ${r.rows} enregistrements dans ${r.tables} tables.`;
-            });
-          }}
-        />
-        {msg && <p className="rounded-xl bg-ink-800 p-3 text-sm">{msg}</p>}
-      </div>
-    </div>
-  );
-}
-
-function Row({ label, ok }: { label: string; ok: boolean }) {
-  return (
-    <div className="flex items-center justify-between text-sm">
-      <span>{label}</span>
-      <span className={ok ? 'font-semibold text-priority' : 'font-semibold text-injury'}>{ok ? 'OK' : 'KO'}</span>
-    </div>
-  );
-}
