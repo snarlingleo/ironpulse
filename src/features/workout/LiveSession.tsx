@@ -142,9 +142,13 @@ function SetRow({ index, st, active, iso, showLoad, step, onEdit, onValidate }: 
   const startX = useRef(0);
   return (
     <div
-      onTouchStart={(e) => { startX.current = e.touches.item(0).clientX; }}
+      onTouchStart={(e) => {
+        const t = e.touches.item(0);
+        if (t) startX.current = t.clientX;
+      }}
       onTouchEnd={(e) => {
-        if (active && e.changedTouches.item(0).clientX - startX.current > 70) onValidate();
+        const t = e.changedTouches.item(0);
+        if (active && t && t.clientX - startX.current > 70) onValidate();
       }}
       className={`rounded-2xl border p-3 ${
         st.done ? 'border-priority/50 bg-priority/10' : active ? 'border-pulse bg-ink-800' : 'border-ink-700 bg-ink-900 opacity-70'
