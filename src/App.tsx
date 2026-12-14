@@ -147,7 +147,7 @@ function Diagnostic({ tab }: { tab: TabKey }) {
           accept="application/json,.json"
           className="hidden"
           onChange={(e) => {
-            const file = e.target.files?.;
+            const file = e.target.files?.item(0);
             e.target.value = '';
             if (!file) return;
             void run(async () => {
