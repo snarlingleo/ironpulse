@@ -29,7 +29,7 @@ export const UPPER_EXERCISES: Exercise[] = [
     secondaryMuscles: ['triceps', 'shoulders'], environment: ['gym', 'home'],
     equipment: ['dumbbell', 'bench'], level: 'beginner', movementPattern: 'push',
     contraindications: [...both('shoulder'), ...both('chest'), ...both('ribs')],
-    substitutes: ['machine_chest_press', 'db_floor_press_alt', 'pushup'],
+substitutes: ['machine_chest_press', 'incline_db_press', 'pushup'],
     defaultTempo: '3-1-1-0', defaultReps: [8, 12], loadRatio: 0.2, anim: 'lying_press',
     guide: {
       checklist: ['Omoplates serrées contre le banc', 'Haltères au-dessus des épaules, paumes vers les pieds', 'Pieds ancrés au sol'],
