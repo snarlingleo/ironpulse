@@ -1,4 +1,5 @@
 import { blockStatus, getExercise, validateExercises } from '../src/data/exercises';
+import { platesPerSide, suggestOverload, warmupSets } from '../src/utils/workoutMath';
 import {
   computeBMR, computeNutrition, deloadRule, estimateStartLoad, evaluatePain, isDeloadWeek, rampUpState,
 } from '../src/utils/physiology';
