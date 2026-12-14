@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { getExercise } from '../data/exercises';
+import type { MuscleGroup } from '../types';
 import type { AnimKey } from '../data/exerciseTypes';
 
 type Pt = readonly [number, number];
