@@ -193,20 +193,6 @@ const ANIMS: Record<AnimKey, Anim> = {
   },
 };
 
-/* ───────────── Génération des tracés ───────────── */
-const pt = ([x, y]: Pt): string => `${x} ${y}`;
-const poly = (pts: readonly Pt[]): string =>
-  pts.map((q, i) => `${i === 0 ? 'M' : 'L'} ${pt(q)}`).join(' ');
-
-function bodyPaths(po: Pose) {
-  return {
-    spine: poly([po.s, po.p]),
-    arm: poly([po.sh ?? po.s, po.e, po.w]),
-    leg: poly([po.p, po.k, po.a, po.t]),
-    extras: (po.x ?? []).map((seg) => poly(seg)),
-  };
-}
-
 /* ───────────── Chronologie liée au tempo ───────────── */
 interface Timeline { dur: number; keyTimes: string; splines: string }
 
@@ -257,37 +243,109 @@ function Anim({ attr, a, b, tl }: { attr: string; a: string | number; b: string 
   );
 }
 
-function Seg({ a, b, play, tl, stroke }: { a: string; b: string; play: boolean; tl: Timeline; stroke: string }) {
+/* ───────────── Personnage articulé ───────────── */
+const SKIN = '#e5e7eb';
+const FAR = '#4b5563';
+const FAR_LIMB = '#7a8f26';
+
+const segPath = (a: Pt, b: Pt): string => `M ${a[0]} ${a[1]} L ${b[0]} ${b[1]}`;
+const shift = (pts: readonly Pt[], dx: number, dy = 0): Pt[] => pts.map((q): Pt => [q[0] + dx, q[1] + dy]);
+const flip = (pts: readonly Pt[]): Pt[] => pts.map((q): Pt => [200 - q[0], q[1]]);
+const armOf = (po: Pose): Pt[] => [po.sh ?? po.s, po.e, po.w];
+const legOf = (po: Pose): Pt[] => [po.p, po.k, po.a, po.t];
+
+interface Chain { a: readonly Pt[]; b: readonly Pt[]; w: readonly number[]; stroke: string }
+
+/** Du plus éloigné (dessiné en premier) au plus proche. */
+function buildChains(from: Pose, to: Pose, mirror: boolean): Chain[] {
+  const out: Chain[] = [];
+  const legW = [10, 8, 5];
+  const armW = [6.5, 5.5];
+  out.push({ a: shift(legOf(from), -4), b: shift(legOf(to), -4), w: legW, stroke: FAR });
+  if (from.sh === undefined) {
+    out.push(
+      mirror
+        ? { a: flip(armOf(from)), b: flip(armOf(to)), w: armW, stroke: FAR_LIMB }
+        : { a: shift(armOf(from), -3), b: shift(armOf(to), -3), w: armW, stroke: FAR_LIMB },
+    );
+  }
+  (from.x ?? []).forEach((s, k) => {
+    out.push({ a: s, b: to.x?.[k] ?? s, w: Array.from({ length: s.length - 1 }, () => 6), stroke: FAR });
+  });
+  out.push({ a: [from.s, from.p], b: [to.s, to.p], w: [14], stroke: SKIN });
+  out.push({ a: [from.h, from.s], b: [to.h, to.s], w: [4.5], stroke: SKIN });
+  const dx = mirror ? 4 : 0;
+  out.push({ a: shift(legOf(from), dx), b: shift(legOf(to), dx), w: legW, stroke: SKIN });
+  out.push({ a: armOf(from), b: armOf(to), w: armW, stroke: LIMB });
+  return out;
+}
+
+function musclePt(g: MuscleGroup, po: Pose): Pt {
+  const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const shoulder = po.sh ?? po.s;
+  switch (g) {
+    case 'chest': return mid(po.s, mid(po.s, po.p));
+    case 'back': return mid(po.s, po.p);
+    case 'core': return mid(mid(po.s, po.p), po.p);
+    case 'shoulders': return shoulder;
+    case 'biceps':
+    case 'triceps': return mid(shoulder, po.e);
+    case 'quads':
+    case 'hamstrings': return mid(po.p, po.k);
+    case 'glutes': return po.p;
+    case 'calves': return mid(po.k, po.a);
+  }
+}
+
+function Seg({ a, b, play, tl, stroke, width }: {
+  a: string; b: string; play: boolean; tl: Timeline; stroke: string; width: number;
+}) {
   return (
-    <path d={play ? a : b} stroke={stroke} strokeWidth={5} fill="none">
+    <path d={play ? a : b} stroke={stroke} strokeWidth={width} fill="none">
       {play && <Anim attr="d" a={a} b={b} tl={tl} />}
     </path>
   );
 }
 
-function Figure({ from, to, play, tl, ghost = false }: {
-  from: Pose; to: Pose; play: boolean; tl: Timeline; ghost?: boolean;
+function Dot({ a, b, play, tl, r, fill, stroke, strokeWidth = 0 }: {
+  a: Pt; b: Pt; play: boolean; tl: Timeline; r: number; fill: string; stroke?: string; strokeWidth?: number;
 }) {
-  const f = bodyPaths(from);
-  const t = bodyPaths(to);
-  const [hx0, hy0] = from.h;
-  const [hx1, hy1] = to.h;
   return (
-    <g opacity={ghost ? 0.2 : 1} strokeLinecap="round" strokeLinejoin="round">
-      <Seg a={f.leg} b={t.leg} play={play} tl={tl} stroke={BODY} />
-      <Seg a={f.spine} b={t.spine} play={play} tl={tl} stroke={BODY} />
-      {f.extras.map((d, i) => (
-        <Seg key={i} a={d} b={t.extras.at(i) ?? d} play={play} tl={tl} stroke={BODY} />
-      ))}
-      <Seg a={f.arm} b={t.arm} play={play} tl={tl} stroke={LIMB} />
-      <circle cx={play ? hx0 : hx1} cy={play ? hy0 : hy1} r={7} fill="#12151a" stroke={BODY} strokeWidth={3}>
-        {play && (
-          <>
-            <Anim attr="cx" a={hx0} b={hx1} tl={tl} />
-            <Anim attr="cy" a={hy0} b={hy1} tl={tl} />
-          </>
-        )}
-      </circle>
+    <circle cx={play ? a[0] : b[0]} cy={play ? a[1] : b[1]} r={r} fill={fill} stroke={stroke} strokeWidth={strokeWidth}>
+      {play && (
+        <>
+          <Anim attr="cx" a={a} b={b} tl={tl} />
+          <Anim attr="cy" a={a} b={b} tl={tl} />
+        </>
+      )}
+    </circle>
+  );
+}
+
+function Figure({ from, to, play, tl, ghost = false, mirror = false, muscle }: {
+  from: Pose; to: Pose; play: boolean; tl: Timeline; ghost?: boolean; mirror?: boolean; muscle?: MuscleGroup;
+}) {
+  const chains = buildChains(from, to, mirror);
+  const handA = from.w;
+  const handB = to.w;
+  return (
+    <g opacity={ghost ? 0.25 : 1} strokeLinecap="round" strokeLinejoin="round">
+      {chains.map((c, ci) =>
+        c.w.map((w, i) => (
+          <Seg
+            key={`${ci}-${i}`}
+            a={segPath(c.a[i], c.a[i + 1])}
+            b={segPath(c.b[i], c.b[i + 1])}
+            play={play} tl={tl} stroke={c.stroke} width={w}
+          />
+        )),
+      )}
+      {muscle && !ghost && (
+        <Dot a={musclePt(muscle, from)} b={musclePt(muscle, to)} play={play} tl={tl} r={10} fill={LIMB} fillOpacity={r === 10 ? 0.38 : 1} />
+      )}
+      <Dot a={from.h} b={to.h} play={play} tl={tl} r={8} fill="#12151a" stroke={SKIN} strokeWidth={3} />
+      <Dot a={handA} b={handB} play={play} tl={tl} r={3.6} fill={LIMB} />
+      {mirror && <Dot a={[200 - handA[0], handA[1]]} b={[200 - handB[0], handB[1]]} play={play} tl={tl} r={3.6} fill={FAR_LIMB} />}
     </g>
   );
 }
