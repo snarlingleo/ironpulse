@@ -12,6 +12,7 @@ import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { WorkoutTab } from './features/workout/WorkoutTab';
 import { Onboarding } from './features/onboarding/Onboarding';
 import { CoachTab } from './features/coach/CoachTab';
+import { StatsTab } from './features/stats/StatsTab';
 import { TodayTab } from './features/today/TodayTab';
 
 type TabKey = 'today' | 'workout' | 'coach' | 'stats';
@@ -71,7 +72,7 @@ export default function App() {
   <WorkoutTab profile={profile} />
 </div>
         {tab === 'coach' && <CoachTab profile={profile} />}
-        {tab === 'stats' && <Diagnostic tab={tab} />}
+        {tab === 'stats' && <StatsTab />}
       </main>
 
       <nav className="grid grid-cols-4 border-t border-ink-700 bg-ink-900" style={{ paddingBottom: 'var(--safe-bottom)' }}>
