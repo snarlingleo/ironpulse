@@ -1,3 +1,4 @@
+import { ExerciseLab } from './features/dev/ExerciseLab';
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRegisterSW } from 'virtual:pwa-register/react';
@@ -59,7 +60,7 @@ export default function App() {
       )}
 
       <main className="flex-1 overflow-y-auto px-4 py-4">
-        <Diagnostic tab={tab} />
+{tab === 'workout' ? <ExerciseLab /> : <Diagnostic tab={tab} />}
       </main>
 
       <nav
