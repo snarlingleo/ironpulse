@@ -2,14 +2,16 @@ import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import {
-  Activity, CalendarDays, Database, Download, Dumbbell, HeartPulse, LineChart,
-  Upload, Wifi, WifiOff, CheckCircle2,
+  Activity, CalendarDays, CheckCircle2, Database, Download, Dumbbell, HeartPulse, LineChart,
+  Upload, Wifi, WifiOff,
 } from 'lucide-react';
-import { db, upsertDailyMetric } from './db/db';
+import { db, getProfile, upsertDailyMetric } from './db/db';
 import { downloadBackup, restoreBackup } from './utils/backup';
 import { todayISO } from './utils/date';
-import { ExerciseLab } from './features/dev/ExerciseLab';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
+import { ExerciseLab } from './features/dev/ExerciseLab';
+import { Onboarding } from './features/onboarding/Onboarding';
+import { TodayTab } from './features/today/TodayTab';
 
 type TabKey = 'today' | 'workout' | 'coach' | 'stats';
 
@@ -23,8 +25,15 @@ const TABS: { key: TabKey; label: string; Icon: typeof Dumbbell }[] = [
 export default function App() {
   const [tab, setTab] = useState<TabKey>('today');
   const online = useOnlineStatus();
-  const { offlineReady: [offlineReady], needRefresh: [needRefresh], updateServiceWorker } =
-    useRegisterSW();
+  const { offlineReady: [offlineReady], needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW();
+  const profile = useLiveQuery(async () => (await getProfile()) ?? null, []);
+
+  if (profile === undefined) {
+    return <div className="flex h-full items-center justify-center text-white/60">Chargement…</div>;
+  }
+  if (profile === null || !profile.onboardingDone) {
+    return <Onboarding />;
+  }
 
   return (
     <div className="mx-auto flex h-full max-w-xl flex-col bg-ink-950">
@@ -46,11 +55,7 @@ export default function App() {
 
       {(offlineReady || needRefresh) && (
         <div className="m-3 flex items-center justify-between gap-3 rounded-2xl bg-pulse-soft p-3 text-sm">
-          <span>
-            {needRefresh
-              ? 'Nouvelle version disponible.'
-              : 'Application prête : elle fonctionne désormais hors-ligne.'}
-          </span>
+          <span>{needRefresh ? 'Nouvelle version disponible.' : 'Application prête : elle fonctionne désormais hors-ligne.'}</span>
           {needRefresh && (
             <button className="btn-primary min-h-0 py-2" onClick={() => void updateServiceWorker(true)}>
               Mettre à jour
@@ -60,13 +65,12 @@ export default function App() {
       )}
 
       <main className="flex-1 overflow-y-auto px-4 py-4">
-{tab === 'workout' ? <ExerciseLab /> : <Diagnostic tab={tab} />}
+        {tab === 'today' && <TodayTab profile={profile} />}
+        {tab === 'workout' && <ExerciseLab />}
+        {(tab === 'coach' || tab === 'stats') && <Diagnostic tab={tab} />}
       </main>
 
-      <nav
-        className="grid grid-cols-4 border-t border-ink-700 bg-ink-900"
-        style={{ paddingBottom: 'var(--safe-bottom)' }}
-      >
+      <nav className="grid grid-cols-4 border-t border-ink-700 bg-ink-900" style={{ paddingBottom: 'var(--safe-bottom)' }}>
         {TABS.map(({ key, label, Icon }) => (
           <button
             key={key}
@@ -109,7 +113,7 @@ function Diagnostic({ tab }: { tab: TabKey }) {
         <p className="text-sm text-white/60">Onglet actif</p>
         <p className="text-lg font-bold">
           {TABS.find((t) => t.key === tab)?.label}{' '}
-          <span className="text-sm font-normal text-white/50">(contenu livré dans les lots 4 à 6)</span>
+          <span className="text-sm font-normal text-white/50">(contenu livré au Lot 6)</span>
         </p>
       </div>
 
