@@ -109,7 +109,7 @@ export function validateExercises(): string[] {
   return problems;
 }
 
-if (import.meta.env.DEV) {
+if (import.meta.env?.DEV) {
   const problems = validateExercises();
   if (problems.length > 0) console.error('[IronPulse] Base d’exercices incohérente :\n' + problems.join('\n'));
 }
