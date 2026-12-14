@@ -44,6 +44,10 @@ export interface PlannedExercise {
   targetLoadKg?: number;
   /** Identifiant de superset antagoniste (exercices partageant le même identifiant). */
   supersetGroup?: string;
+  /** Côté à travailler (Cross-Education). */
+  side?: 'left' | 'right';
+  /** Variante retenue malgré une zone orange : à exécuter avec prudence. */
+  caution?: boolean;
 }
 
 export interface ProgramDay {
