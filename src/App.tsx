@@ -9,7 +9,7 @@ import { db, getProfile, upsertDailyMetric } from './db/db';
 import { downloadBackup, restoreBackup } from './utils/backup';
 import { todayISO } from './utils/date';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { ExerciseLab } from './features/dev/ExerciseLab';
+import { WorkoutTab } from './features/workout/WorkoutTab';
 import { Onboarding } from './features/onboarding/Onboarding';
 import { TodayTab } from './features/today/TodayTab';
 
@@ -66,7 +66,9 @@ export default function App() {
 
       <main className="flex-1 overflow-y-auto px-4 py-4">
         {tab === 'today' && <TodayTab profile={profile} />}
-        {tab === 'workout' && <ExerciseLab />}
+        <div className={tab === 'workout' ? '' : 'hidden'}>
+  <WorkoutTab profile={profile} />
+</div>
         {(tab === 'coach' || tab === 'stats') && <Diagnostic tab={tab} />}
       </main>
 
