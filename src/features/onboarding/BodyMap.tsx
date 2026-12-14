@@ -13,35 +13,35 @@ const z = (base: string, sided: boolean, cx: number, cy: number, rx: number, ry:
 
 /** Coordonnées du côté gauche de l'écran ; le côté droit est le miroir (200 - cx). */
 const FRONT: ZoneShape[] = [
-  z('neck', false, 100, 66, 9, 9),
-  z('abs', false, 100, 158, 12, 24),
-  z('shoulder', true, 64, 88, 14, 12),
-  z('chest', true, 85, 112, 15, 13),
-  z('ribs', true, 76, 142, 10, 16),
-  z('biceps', true, 54, 122, 8, 17),
-  z('elbow', true, 50, 152, 8, 8),
-  z('forearm', true, 45, 180, 8, 18),
-  z('wrist', true, 41, 207, 8, 7),
-  z('hip', true, 82, 200, 12, 10),
-  z('quad', true, 80, 248, 14, 30),
-  z('knee', true, 80, 294, 10, 10),
-  z('ankle', true, 78, 368, 8, 8),
+  z('neck', false, 100, 67, 8, 8),
+  z('shoulder', true, 61, 92, 12, 11),
+  z('chest', true, 84, 106, 15, 12),
+  z('ribs', true, 78, 138, 9, 14),
+  z('abs', false, 100, 148, 10, 26),
+  z('biceps', true, 54, 128, 6, 16),
+  z('elbow', true, 50, 164, 6.5, 6.5),
+  z('forearm', true, 46, 191, 6, 14),
+  z('wrist', true, 42, 217, 6, 5),
+  z('hip', true, 83, 211, 10, 10),
+  z('quad', true, 85, 262, 11, 28),
+  z('knee', true, 85, 305, 9, 9),
+  z('ankle', true, 87, 364, 7, 7),
 ];
 
 const BACK: ZoneShape[] = [
-  z('neck', false, 100, 66, 9, 9),
-  z('upper_back', false, 100, 108, 24, 16),
-  z('lower_back', false, 100, 160, 14, 14),
-  z('shoulder', true, 64, 88, 14, 12),
-  z('triceps', true, 54, 122, 8, 17),
-  z('elbow', true, 50, 152, 8, 8),
-  z('forearm', true, 45, 180, 8, 18),
-  z('wrist', true, 41, 207, 8, 7),
-  z('glute', true, 84, 208, 15, 14),
-  z('hamstring', true, 80, 256, 13, 30),
-  z('knee', true, 80, 294, 10, 10),
-  z('calf', true, 80, 332, 11, 24),
-  z('ankle', true, 78, 368, 8, 8),
+  z('neck', false, 100, 67, 8, 8),
+  z('upper_back', false, 100, 104, 26, 14),
+  z('lower_back', false, 100, 150, 14, 14),
+  z('shoulder', true, 61, 92, 12, 11),
+  z('triceps', true, 54, 128, 6, 16),
+  z('elbow', true, 50, 164, 6.5, 6.5),
+  z('forearm', true, 46, 191, 6, 14),
+  z('wrist', true, 42, 217, 6, 5),
+  z('glute', true, 85, 218, 14, 12),
+  z('hamstring', true, 85, 265, 11, 26),
+  z('knee', true, 85, 305, 9, 9),
+  z('calf', true, 86, 335, 8, 18),
+  z('ankle', true, 87, 364, 7, 7),
 ];
 
 const COLOR: Record<ZoneSeverity, string> = { red: '#ef4444', orange: '#f59e0b', green: '#22c55e' };
@@ -53,11 +53,47 @@ const TOOLS: { key: Tool; label: string; cls: string }[] = [
   { key: 'erase', label: 'Effacer', cls: 'bg-ink-600' },
 ];
 
+/** Demi-silhouette (côté gauche de l'écran), fermée sur l'axe x = 100. */
+const HALF_BODY =
+  'M100 60 L91 60 L90 72 C80 75 68 78 62 84 C55 88 52 98 51 110 L46 152 C45 160 43 168 41 176 ' +
+  'L36 208 C34 216 33 222 35 228 L42 232 C46 230 48 224 49 216 L56 184 L61 156 C65 146 68 134 69 120 ' +
+  'C71 146 72 164 72 184 C70 196 70 208 71 222 L73 262 C74 276 74 288 75 300 L77 336 ' +
+  'C78 350 79 360 79 366 L74 378 L92 378 L96 366 L96 300 L98 250 L100 224 Z';
+
+const BODY_FILL = '#222833';
+const BODY_STROKE = '#3a4350';
+const DETAIL = '#303846';
+
 interface Cell { id: BodyZoneId; cx: number; cy: number; rx: number; ry: number }
 
 export interface BodyMapProps {
   zones: ZoneMark[];
   onChange: (zones: ZoneMark[]) => void;
+}
+
+function Silhouette({ view }: { view: View }) {
+  return (
+    <g>
+      <ellipse cx={100} cy={36} rx={15} ry={19} fill={BODY_FILL} stroke={BODY_STROKE} strokeWidth={1.5} />
+      <path d={HALF_BODY} fill={BODY_FILL} stroke={BODY_STROKE} strokeWidth={1.5} strokeLinejoin="round" />
+      <path d={HALF_BODY} transform="translate(200 0) scale(-1 1)" fill={BODY_FILL} stroke={BODY_STROKE} strokeWidth={1.5} strokeLinejoin="round" />
+      <g fill="none" stroke={DETAIL} strokeWidth={1.4} strokeLinecap="round">
+        {view === 'front' ? (
+          <>
+            <path d="M100 96 L100 172" />
+            <path d="M92 134 L108 134 M92 148 L108 148 M92 162 L108 162" />
+            <path d="M72 100 C84 114 94 112 100 104 M128 100 C116 114 106 112 100 104" />
+          </>
+        ) : (
+          <>
+            <path d="M100 76 L100 196" />
+            <path d="M76 92 C80 108 90 118 100 120 M124 92 C120 108 110 118 100 120" />
+            <path d="M100 200 L100 226" />
+          </>
+        )}
+      </g>
+    </g>
+  );
 }
 
 export function BodyMap({ zones, onChange }: BodyMapProps) {
@@ -89,18 +125,11 @@ export function BodyMap({ zones, onChange }: BodyMapProps) {
     onChange([...rest, { zone, severity: tool }]);
   };
 
-  const body = '#1f242c';
-
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
         {(['front', 'back'] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            onClick={() => setView(v)}
-            className={view === v ? 'btn-primary' : 'btn-ghost'}
-          >
+          <button key={v} type="button" onClick={() => setView(v)} className={view === v ? 'btn-primary' : 'btn-ghost'}>
             {v === 'front' ? 'Face' : 'Dos'}
           </button>
         ))}
@@ -122,37 +151,33 @@ export function BodyMap({ zones, onChange }: BodyMapProps) {
         ))}
       </div>
 
-      <svg viewBox="0 0 200 390" className="mx-auto h-auto w-full max-w-xs" role="group" aria-label="Carte anatomique">
-        <circle cx={100} cy={40} r={17} fill={body} />
-        <rect x={68} y={78} width={64} height={128} rx={18} fill={body} />
-        <line x1={60} y1={92} x2={44} y2={208} stroke={body} strokeWidth={16} strokeLinecap="round" />
-        <line x1={140} y1={92} x2={156} y2={208} stroke={body} strokeWidth={16} strokeLinecap="round" />
-        <line x1={86} y1={204} x2={80} y2={372} stroke={body} strokeWidth={26} strokeLinecap="round" />
-        <line x1={114} y1={204} x2={120} y2={372} stroke={body} strokeWidth={26} strokeLinecap="round" />
+      <svg viewBox="0 0 200 390" className="mx-auto h-auto w-full max-w-[18rem]" role="group" aria-label="Carte anatomique">
+        <Silhouette view={view} />
 
         {cells.map((c) => {
           const sev = marks.get(c.id);
+          const label = `${ZONE_LABEL[c.id] ?? c.id}${sev ? ` : ${sev}` : ''}`;
           return (
-            <ellipse
-              key={c.id}
-              cx={c.cx} cy={c.cy} rx={c.rx} ry={c.ry}
-              role="button"
-              aria-label={`${ZONE_LABEL[c.id] ?? c.id}${sev ? ` : ${sev}` : ''}`}
-              fill={sev ? COLOR[sev] : 'transparent'}
-              fillOpacity={sev ? 0.75 : 0}
-              stroke={sev ? COLOR[sev] : '#ffffff'}
-              strokeOpacity={sev ? 1 : 0.22}
-              strokeWidth={1.5}
-              style={{ cursor: 'pointer' }}
-              onClick={() => apply(c.id)}
-            />
+            <g key={c.id} role="button" aria-label={label} style={{ cursor: 'pointer' }} onClick={() => apply(c.id)}>
+              <ellipse cx={c.cx} cy={c.cy} rx={c.rx + 4} ry={c.ry + 4} fill="transparent" />
+              <ellipse
+                cx={c.cx} cy={c.cy} rx={c.rx} ry={c.ry}
+                fill={sev ? COLOR[sev] : '#ffffff'}
+                fillOpacity={sev ? 0.7 : 0.06}
+                stroke={sev ? COLOR[sev] : '#ffffff'}
+                strokeOpacity={sev ? 1 : 0.4}
+                strokeWidth={sev ? 2 : 1.2}
+                style={sev ? { filter: `drop-shadow(0 0 4px ${COLOR[sev]})` } : undefined}
+                pointerEvents="none"
+              />
+            </g>
           );
         })}
 
-        <text x={10} y={20} fill="#9ca3af" fontSize={11} fontWeight={700}>
+        <text x={8} y={16} fill="#9ca3af" fontSize={10} fontWeight={700}>
           {view === 'front' ? 'DROITE' : 'GAUCHE'}
         </text>
-        <text x={190} y={20} fill="#9ca3af" fontSize={11} fontWeight={700} textAnchor="end">
+        <text x={192} y={16} fill="#9ca3af" fontSize={10} fontWeight={700} textAnchor="end">
           {view === 'front' ? 'GAUCHE' : 'DROITE'}
         </text>
       </svg>
