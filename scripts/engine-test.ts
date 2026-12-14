@@ -1,5 +1,6 @@
 import { blockStatus, getExercise, validateExercises } from '../src/data/exercises';
 import { platesPerSide, suggestOverload, warmupSets } from '../src/utils/workoutMath';
+import { addDaysISO, buildShoppingList, mondayOf, rollingAverage, weeklyTotals } from '../src/utils/coachMath';
 import {
   computeBMR, computeNutrition, deloadRule, estimateStartLoad, evaluatePain, isDeloadWeek, rampUpState,
 } from '../src/utils/physiology';
@@ -216,6 +217,26 @@ test('surcharge : +2,5 kg quand la fourchette haute est validée', () => {
   const sg = suggestOverload(bench, top, 5, 8);
   check(sg !== null && sg.loadKg === 62.5 && sg.label === '+2,5 kg', 'suggestion de charge incorrecte');
   check(suggestOverload(bench, [{ reps: 7, loadKg: 60 }], 5, 8) === null, 'suggestion à tort');
+});
+console.log('Coach');
+test('dates : addDaysISO et mondayOf', () => {
+  check(addDaysISO('2026-12-31', 1) === '2027-01-01', 'passage d’année');
+  check(mondayOf('2026-12-16') === '2026-12-14' && mondayOf('2026-12-14') === '2026-12-14', 'lundi incorrect');
+  check(mondayOf('2026-12-20') === '2026-12-14', 'dimanche → lundi précédent');
+});
+test('moyenne glissante sur 7 jours', () => {
+  const r = rollingAverage([
+    { date: '2026-12-01', value: 80 }, { date: '2026-12-02', value: 82 }, { date: '2026-12-20', value: 90 },
+  ]);
+  check(r[1].avg === 81, `jour 2 : ${r[1].avg}`);
+  check(r[2].avg === 90, `fenêtre hors période : ${r[2].avg}`);
+});
+test('liste de courses : articles uniques et totaux hebdomadaires', () => {
+  const plan = computeNutrition(profile());
+  const list = buildShoppingList(plan, 4, '2026-12-14');
+  check(new Set(list.map((i) => i.id)).size === list.length && list.length >= 10, 'identifiants non uniques');
+  check(list.every((i) => i.quantity.length > 0 && !i.checked), 'quantité vide');
+  check(weeklyTotals(plan, 4).proteinG === plan.on.proteinG * 4 + plan.off.proteinG * 3, 'total protéines incorrect');
 });
 
 console.log(failures === 0 ? '\nTous les tests passent.' : `\n${failures} test(s) en échec.`);
