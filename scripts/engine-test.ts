@@ -196,6 +196,27 @@ test('Cross-Education : côté droit sain, sans pectoraux', () => {
 test('Cross-Education : null si blessure non latéralisée', () => {
   check(generateCrossEducationSession(profile({ zones: [{ zone: 'neck', severity: 'red' }] })) === null, 'devrait être null');
 });
+console.log('Séance en direct');
+test('disques : 100 kg = 25 + 15 de chaque côté, 62,5 kg = 20 + 1,25', () => {
+  const a = platesPerSide(100);
+  check(a.perSide.join(',') === '25,15' && a.achieved === 100, `100 kg : ${a.perSide.join(',')}`);
+  const b = platesPerSide(62.5);
+  check(b.perSide.join(',') === '20,1.25' && b.achieved === 62.5, `62,5 kg : ${b.perSide.join(',')}`);
+});
+test('échauffement : charges croissantes et inférieures à la charge de travail', () => {
+  const w = warmupSets(100, { bar: 20 });
+  check(w.length === 4, `${w.length} séries`);
+  check(w.every((s, i) => s.loadKg < 100 && (i === 0 || s.loadKg > w[i - 1].loadKg)), 'progression incorrecte');
+});
+test('surcharge : +2,5 kg quand la fourchette haute est validée', () => {
+  const bench = getExercise('bench_press');
+  check(bench !== undefined, 'bench_press introuvable');
+  if (!bench) return;
+  const top = [{ reps: 8, loadKg: 60 }, { reps: 8, loadKg: 60 }, { reps: 8, loadKg: 60 }];
+  const sg = suggestOverload(bench, top, 5, 8);
+  check(sg !== null && sg.loadKg === 62.5 && sg.label === '+2,5 kg', 'suggestion de charge incorrecte');
+  check(suggestOverload(bench, [{ reps: 7, loadKg: 60 }], 5, 8) === null, 'suggestion à tort');
+});
 
 console.log(failures === 0 ? '\nTous les tests passent.' : `\n${failures} test(s) en échec.`);
 process.exit(failures === 0 ? 0 : 1);
